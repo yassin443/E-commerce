@@ -1,76 +1,167 @@
 const User = require('../models/user.model');
 const bcrypt = require('bcrypt');
 
-exports.getAllUsers = async (req, res) => {
+// Récupérer tous les users
+const getAllUsers = async (req, res) => {
     try {
-        const users = await User.find({}, '-password'); // Exclude password field
+        const users = await User.find({}).select('-password'); 
         res.status(200).json(users);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
 };
 
-exports.getUserById = async (req, res) => {
-    try{
-        const user = await User.findById(req.params.id, '-password'); // Exclude password field
+// Récupérer un user par ID
+const getUserById = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id).select('-password');
+        
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        
         res.status(200).json(user);
     } catch (error) {
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-exports.updateUser = async (req, res) => {
+// Créer un user
+const createUser = async (req, res) => {
     try {
-        const {req_username, req_email, req_password} = req.body;
-        const hashedPassword = await bcrypt.hash(req_password, 10);
-        const user = await User.findByIdAndUpdate(req.params.id, {
-            username: req_username,
-            email: req_email,
-            password: hashedPassword
-        }, { new: true, fields: '-password' })
+        const { name, email, password } = req.body;
+
+        if (!name || !email || !password) {
+            return res.status(400).json({ message: 'All fields are required' });
+        }
+
+        const existingUser = await User.findOne({ email });
+        if (existingUser) {
+            return res.status(400).json({ message: 'Email already exists' });
+        }
+
+        const hashedPassword = await bcrypt.hash(password, 10);
+
+        const usersCount = await User.countDocuments();
+        const role = usersCount === 0 ? 'admin' : 'user';
+
+        const newUser = new User({
+            name,
+            email,
+            password: hashedPassword,
+            role
+        });
+
+        await newUser.save();
+
+        res.status(201).json({
+            message: 'User created successfully',
+            user: {
+                id: newUser._id,
+                name: newUser.name,
+                email: newUser.email,
+                role: newUser.role
+            }
+        });
+
+    } catch (error) {
+        console.error(error);
+        res.status(500).json({ message: 'Server error' });
+    }
+};
+
+// Modifier un user
+const updateUser = async (req, res) => {
+    try {
+        const { name, email, password } = req.body;
+        
+        const updateData = {};
+        
+        if (name) updateData.name = name;
+        if (email) updateData.email = email;
+        if (password) {
+            updateData.password = await bcrypt.hash(password, 10);
+        }
+        
+        updateData.updatedAt = Date.now();
+        
+        const user = await User.findByIdAndUpdate(
+            req.params.id, 
+            updateData,
+            { new: true }
+        ).select('-password');
+
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
 
         res.status(200).json({
-            messege: "User updated successfully",
+            message: 'User updated successfully',
             user
         });
-    }catch (error) {
+    } catch (error) {
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-exports.updateUserRole = async (req, res) => {
+// Modifier le rôle d'un user
+const updateUserRole = async (req, res) => {
     try {
         const { role } = req.body;
-        const idUser = req.params.id;
-
-        const user = await User.findByIdAndUpdate(idUser, { role: role }, { new: true, fields: '-password' });
+        
+        const validRoles = ['user', 'admin', 'moderator'];
+        if (!role || !validRoles.includes(role)) {
+            return res.status(400).json({ 
+                message: 'Invalid role. Must be: user, admin, or moderator' 
+            });
+        }
+        
+        const user = await User.findByIdAndUpdate(
+            req.params.id, 
+            { role: role, updatedAt: Date.now() }, 
+            { new: true }
+        ).select('-password');
+        
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        
         res.status(200).json({
-            message: "User role updated successfully",
+            message: 'User role updated successfully',
             user
         });
-    }catch (error) {
+    } catch (error) {
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-exports.deleteUser = async (req, res) => {
+// Supprimer un user
+const deleteUser = async (req, res) => {
     try {
         const user = await User.findByIdAndDelete(req.params.id);
+        
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+        
         res.status(200).json({
-            message: "User deleted successfully", 
-            user
+            message: 'User deleted successfully',
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
         });
-    }catch (error) {
+    } catch (error) {
         res.status(500).json({ message: error.message });
     }
-}
+};
 
-const userController = {
-    getAllUsers: exports.getAllUsers,
-    getUserById: exports.getUserById,
-    updateUser: exports.updateUser,
-    updateUserRole: exports.updateUserRole,
-    deleteUser: exports.deleteUser
-}
-
-module.exports = userController;
+module.exports = {
+    getAllUsers,
+    getUserById,
+    createUser,
+    updateUser,
+    updateUserRole,
+    deleteUser
+};

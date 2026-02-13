@@ -1,4 +1,5 @@
 const express = require('express');
+
 const mongoose = require('mongoose');
 const dotenv = require('dotenv');
 const middleware = require('./middleware/middleware');
@@ -7,6 +8,7 @@ const middleware = require('./middleware/middleware');
 const userRouter = require('./routes/user.route');
 const productRouter = require('./routes/product.route');
 const authRouter =require('./routes/auth.route'); 
+const orderRouter = require('./routes/order.route');
 
 const PORT = process.env.PORT || 5000;
 const app = express();
@@ -20,9 +22,11 @@ app.use(
 ));
 app.use(express.json());
 
-app.use('/users', userRouter);
 app.use('/auth', authRouter);
+app.use('/users', userRouter);
 app.use('/products', productRouter);
+app.use('/orders', orderRouter);
+
 
 // 404 middleware 
 app.use(middleware.notFound);
