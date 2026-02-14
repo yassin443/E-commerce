@@ -7,6 +7,7 @@ const ProductSchema = new mongoose.Schema({
   category: { type: String, required: true },
   countInStock: { type: Number, required: true, default: 0 },
   brand: { type: String },
+    image: { type: String }, 
   createdAt: { type: Date, default: Date.now }
 })
 
