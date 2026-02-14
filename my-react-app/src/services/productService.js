@@ -1,13 +1,14 @@
-
 const express = require('express');
 const router = express.Router();
 const Product = require('../models/product.model');
 const productController = require('../controllers/product.controller');
-const { protect, admin } = require('../middleware/auth.middleware');
 
-// ==================== ROUTES PUBLIQUES ====================
 
-// GET /api/products - Tous les produits avec filtres
+const { protect } = require('../middleware/authmiddleware');
+const { admin } = require('../middleware/adminmiddleware');
+
+
+
 router.get('/', async (req, res) => {
   try {
     const { 
@@ -106,7 +107,7 @@ router.get('/search', async (req, res) => {
   }
 });
 
-// GET /api/products/category/:category - Par catégorie
+// GET /api/products/category/:category
 router.get('/category/:category', async (req, res) => {
   try {
     const products = await Product.find({ category: req.params.category });
@@ -116,7 +117,7 @@ router.get('/category/:category', async (req, res) => {
   }
 });
 
-// GET /api/products/brand/:brand - Par marque
+// GET /api/products/brand/:brand
 router.get('/brand/:brand', async (req, res) => {
   try {
     const products = await Product.find({ brand: req.params.brand });
@@ -126,15 +127,15 @@ router.get('/brand/:brand', async (req, res) => {
   }
 });
 
-// GET /api/products/:id - Un produit
+// GET /api/products/:id - Un produit spécifique
 router.get('/:id', productController.getProductById);
 
 // ==================== ROUTES PROTÉGÉES (ADMIN) ====================
 
-// POST /api/products - Créer
+// POST /api/products - Créer un produit
 router.post('/', protect, admin, productController.createProduct);
 
-// PUT /api/products/:id - Mettre à jour
+// PUT /api/products/:id - Mettre à jour un produit
 router.put('/:id', protect, admin, productController.updateProduct);
 
 // PATCH /api/products/:id/stock - Mettre à jour le stock
@@ -157,7 +158,7 @@ router.patch('/:id/stock', protect, admin, async (req, res) => {
   }
 });
 
-// DELETE /api/products/:id - Supprimer
+// DELETE /api/products/:id - Supprimer un produit
 router.delete('/:id', protect, admin, productController.deleteProduct);
 
 module.exports = router;
