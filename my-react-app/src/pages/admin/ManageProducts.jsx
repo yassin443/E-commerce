@@ -1,7 +1,6 @@
 import { useState, useEffect } from 'react';
 import { Loader, Plus, Edit, Trash2, Package, Search, X } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import * as productService from '../../services/productService';
+import productService from '../../services/productService';
 
 const EMPTY_PRODUCT = {
   name: '',
@@ -14,7 +13,6 @@ const EMPTY_PRODUCT = {
 };
 
 const ManageProducts = () => {
-  const { user } = useAuth();
   const [products, setProducts] = useState([]);
   const [filtered, setFiltered] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -61,10 +59,11 @@ const ManageProducts = () => {
     setSubmitting(true);
     try {
       if (editMode) {
-        await productService.updateProduct(currentProduct._id, currentProduct, user?.token);
+        const { _id, ...payload } = currentProduct;
+        await productService.updateProduct(_id, payload);
         alert('Produit mis à jour !');
       } else {
-        await productService.createProduct(currentProduct, user?.token);
+        await productService.createProduct(currentProduct);
         alert('Produit créé !');
       }
       fetchProducts();
@@ -94,7 +93,7 @@ const ManageProducts = () => {
   const handleDelete = async (id, name) => {
     if (!window.confirm(`Supprimer "${name}" ?`)) return;
     try {
-      await productService.deleteProduct(id, user?.token);
+      await productService.deleteProduct(id);
       alert('Produit supprimé !');
       fetchProducts();
     } catch (error) {

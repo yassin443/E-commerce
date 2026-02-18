@@ -1,100 +1,58 @@
+import API from './api';
 
+const userService = {
+  /**
+   * Récupère tous les utilisateurs (admin uniquement)
+   */
+  getAllUsers: async () => {
+    const response = await API.get('/api/users');
+    return response.data;
+  },
 
-const API_URL = 'http://localhost:5000'; 
+  /**
+   * Récupère un utilisateur par son ID
+   */
+  getUserById: async (id) => {
+    const response = await API.get(`/api/users/${id}`);
+    return response.data;
+  },
 
-/**
- * Tous les users (ADMIN)
- * GET /api/users
- */
-export const getAllUsers = async (token) => {
-  const response = await fetch(API_URL, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  if (!response.ok) throw new Error('Erreur chargement utilisateurs');
-  return response.json();
+  /**
+   * Crée un nouvel utilisateur (admin uniquement)
+   * @param {{ name: string, email: string, password: string }} userData
+   */
+  createUser: async (userData) => {
+    const response = await API.post('/api/users', userData);
+    return response.data;
+  },
+
+  /**
+   * Met à jour les infos d'un utilisateur (name, email, password)
+   * @param {string} id
+   * @param {{ name?: string, email?: string, password?: string }} userData
+   */
+  updateUser: async (id, userData) => {
+    const response = await API.put(`/api/users/${id}`, userData);
+    return response.data;
+  },
+
+  /**
+   * Met à jour uniquement le rôle d'un utilisateur
+   * @param {string} id
+   * @param {'user' | 'admin' | 'moderator'} role
+   */
+  updateUserRole: async (id, role) => {
+    const response = await API.patch(`/api/users/${id}/role`, { role });
+    return response.data;
+  },
+
+  /**
+   * Supprime un utilisateur (admin uniquement)
+   */
+  deleteUser: async (id) => {
+    const response = await API.delete(`/api/users/${id}`);
+    return response.data;
+  },
 };
 
-/**
- * Un user par ID (ADMIN)
- * GET /api/users/:id
- */
-export const getUserById = async (id, token) => {
-  const response = await fetch(`${API_URL}/${id}`, {
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  if (!response.ok) throw new Error('Utilisateur non trouvé');
-  return response.json();
-};
-
-/**
- * Créer un user (ADMIN)
- * POST /api/users
- * Body: { name, email, password }
- */
-export const createUser = async (userData, token) => {
-  const response = await fetch(API_URL, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify(userData)
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Erreur création');
-  return data;
-};
-
-/**
- * Modifier un user (ADMIN)
- * PUT /api/users/:id
- * Body: { name?, email?, password? }
- */
-export const updateUser = async (id, userData, token) => {
-  const response = await fetch(`${API_URL}/${id}`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify(userData)
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Erreur mise à jour');
-  return data;
-};
-
-/**
- * Changer le rôle d'un user (ADMIN)
- * PUT /api/users/:id/role
- * Body: { role: 'user' | 'admin' | 'moderator' }
- */
-export const updateUserRole = async (id, role, token) => {
-  const response = await fetch(`${API_URL}/${id}/role`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${token}`
-    },
-    body: JSON.stringify({ role })
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Erreur changement rôle');
-  return data;
-};
-
-/**
- * Supprimer un user (ADMIN)
- * DELETE /api/users/:id
- */
-export const deleteUser = async (id, token) => {
-  const response = await fetch(`${API_URL}/${id}`, {
-    method: 'DELETE',
-    headers: { 'Authorization': `Bearer ${token}` }
-  });
-  const data = await response.json();
-  if (!response.ok) throw new Error(data.message || 'Erreur suppression');
-  return data;
-};
-
-export default { getAllUsers, getUserById, createUser, updateUser, updateUserRole, deleteUser };
+export default userService;

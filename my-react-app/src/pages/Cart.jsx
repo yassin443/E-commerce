@@ -6,6 +6,7 @@ import { useAuth } from '../context/AuthContext';
 
 const Cart = () => {
   const [cart, setCart] = useState([]);
+  
   const { isAuthenticated } = useAuth();
   const navigate = useNavigate();
 
@@ -31,7 +32,8 @@ const Cart = () => {
   };
 
   const handleCheckout = () => {
-    if (!isAuthenticated()) {
+    // ✅ Correction : isAuthenticated est un booléen — pas un appel de fonction
+    if (!isAuthenticated) {
       navigate('/login');
       return;
     }
@@ -39,8 +41,11 @@ const Cart = () => {
     alert('Redirection vers le paiement (à implémenter)');
   };
 
-  const total = cartService.getCartTotal();
+  const total    = cartService.getCartTotal();
   const shipping = total >= 50 ? 0 : 5;
+
+  // ✅ Correction : totalItems = somme des quantités (pas cart.length)
+  const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
   // Panier vide
   if (cart.length === 0) {
@@ -66,7 +71,8 @@ const Cart = () => {
       {/* En-tête */}
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-gray-800">
-          Mon Panier <span className="text-gray-400 text-xl">({cart.length})</span>
+          {/* ✅ Correction : affiche le total d'articles, pas le nb de produits distincts */}
+          Mon Panier <span className="text-gray-400 text-xl">({totalItems})</span>
         </h1>
         <button
           onClick={handleClearCart}
@@ -88,6 +94,7 @@ const Cart = () => {
                 src={item.image || 'https://via.placeholder.com/100'}
                 alt={item.name}
                 className="w-20 h-20 object-cover rounded-lg flex-shrink-0"
+                onError={(e) => { e.target.src = 'https://via.placeholder.com/100?text=?'; }}
               />
 
               {/* Infos */}
@@ -98,7 +105,14 @@ const Cart = () => {
                 >
                   {item.name}
                 </Link>
-                <p className="text-gray-500 text-sm mt-1">${item.price.toFixed(2)} / unité</p>
+                <p className="text-gray-500 text-sm mt-1">{item.price.toFixed(2)} € / unité</p>
+
+                {/* Avertissement stock max atteint */}
+                {item.quantity >= item.countInStock && (
+                  <p className="text-xs text-orange-500 mt-0.5">
+                    Stock maximum atteint ({item.countInStock})
+                  </p>
+                )}
               </div>
 
               {/* Quantité */}
@@ -106,6 +120,7 @@ const Cart = () => {
                 <button
                   onClick={() => handleUpdateQuantity(item._id, item.quantity - 1)}
                   className="p-1 hover:text-blue-600 transition"
+                  disabled={item.quantity <= 1}
                 >
                   <Minus size={16} />
                 </button>
@@ -122,7 +137,7 @@ const Cart = () => {
               {/* Prix total item */}
               <div className="text-right min-w-[80px]">
                 <p className="font-bold text-blue-600">
-                  ${(item.price * item.quantity).toFixed(2)}
+                  {(item.price * item.quantity).toFixed(2)} €
                 </p>
               </div>
 
@@ -154,22 +169,22 @@ const Cart = () => {
             <div className="space-y-3 mb-6">
               <div className="flex justify-between text-gray-600">
                 <span>Sous-total</span>
-                <span>${total.toFixed(2)}</span>
+                <span>{total.toFixed(2)} €</span>
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Livraison</span>
                 <span className={shipping === 0 ? 'text-green-600 font-medium' : ''}>
-                  {shipping === 0 ? 'Gratuite' : `$${shipping.toFixed(2)}`}
+                  {shipping === 0 ? 'Gratuite' : `${shipping.toFixed(2)} €`}
                 </span>
               </div>
               {shipping > 0 && (
                 <p className="text-xs text-orange-500">
-                  Plus que ${(50 - total).toFixed(2)} pour la livraison gratuite !
+                  Plus que {(50 - total).toFixed(2)} € pour la livraison gratuite !
                 </p>
               )}
               <div className="border-t pt-3 flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span className="text-blue-600">${(total + shipping).toFixed(2)}</span>
+                <span className="text-blue-600">{(total + shipping).toFixed(2)} €</span>
               </div>
             </div>
 
@@ -177,10 +192,12 @@ const Cart = () => {
               onClick={handleCheckout}
               className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition mb-3"
             >
-              {isAuthenticated() ? 'Passer la commande' : 'Se connecter pour commander'}
+              {/* ✅ Correction : isAuthenticated est un booléen */}
+              {isAuthenticated ? 'Passer la commande' : 'Se connecter pour commander'}
             </button>
           </div>
         </div>
+
       </div>
     </div>
   );

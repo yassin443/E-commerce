@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Users, Trash2, Edit, Plus, Search, X, Loader, Shield, User, Eye, EyeOff } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
-import * as userService from '../../services/userService';
+import userService from '../../services/userService';
 
 // Rôles valides selon ton controller
 const VALID_ROLES = ['user', 'admin', 'moderator'];
@@ -51,7 +51,7 @@ const ManageUsers = () => {
   const fetchUsers = async () => {
     setLoading(true);
     try {
-      const data = await userService.getAllUsers(currentUser?.token);
+      const data = await userService.getAllUsers();
       setUsers(data);
     } catch {
       alert('Erreur lors du chargement des utilisateurs');
@@ -70,12 +70,14 @@ const ManageUsers = () => {
     setSubmitting(true);
     try {
       if (editMode) {
-        // PUT /api/users/:id — password vide = pas changé (backend gère ça)
-        await userService.updateUser(form._id, form, currentUser?.token);
+        // On exclut _id du payload envoyé au backend
+        const { _id, ...payload } = form;
+        if (!payload.password) delete payload.password; // vide = pas de changement
+        await userService.updateUser(form._id, payload);
         alert('Utilisateur mis à jour !');
       } else {
         // POST /api/users — name, email, password obligatoires
-        await userService.createUser(form, currentUser?.token);
+        await userService.createUser(form);
         alert('Utilisateur créé !');
       }
       fetchUsers();
@@ -92,7 +94,7 @@ const ManageUsers = () => {
   const handleRoleChange = async (userId, newRole, userName) => {
     if (!window.confirm(`Changer le rôle de "${userName}" en "${newRole}" ?`)) return;
     try {
-      await userService.updateUserRole(userId, newRole, currentUser?.token);
+      await userService.updateUserRole(userId, newRole);
       fetchUsers();
     } catch (error) {
       alert(error.message || 'Erreur changement de rôle');
@@ -117,7 +119,7 @@ const ManageUsers = () => {
     }
     if (!window.confirm(`Supprimer "${name}" ? Cette action est irréversible.`)) return;
     try {
-      await userService.deleteUser(id, currentUser?.token);
+      await userService.deleteUser(id);
       fetchUsers();
     } catch (error) {
       alert(error.message || 'Erreur suppression');
@@ -157,7 +159,7 @@ const ManageUsers = () => {
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+        <div className="grid grid-cols-1 sm:grid-cols-4 gap-4 mb-8">
           <div className="bg-white rounded-xl p-5 shadow-sm border-l-4 border-blue-500 flex items-center justify-between">
             <div>
               <p className="text-sm text-gray-500">Total</p>
@@ -173,6 +175,15 @@ const ManageUsers = () => {
               </p>
             </div>
             <Shield className="text-red-500" size={36} />
+          </div>
+          <div className="bg-white rounded-xl p-5 shadow-sm border-l-4 border-purple-400 flex items-center justify-between">
+            <div>
+              <p className="text-sm text-gray-500">Modérateurs</p>
+              <p className="text-3xl font-bold text-gray-800">
+                {users.filter(u => u.role === 'moderator').length}
+              </p>
+            </div>
+            <Shield className="text-purple-400" size={36} />
           </div>
           <div className="bg-white rounded-xl p-5 shadow-sm border-l-4 border-gray-400 flex items-center justify-between">
             <div>
