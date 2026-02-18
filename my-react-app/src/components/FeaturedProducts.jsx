@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { productService } from "../services/productService"; // ← IMPORT
+import { productService } from "../services/productService"; 
 import ProductCard from "./ProductCard";
 import { Loader } from "lucide-react";
 

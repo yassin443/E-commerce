@@ -2,7 +2,7 @@ import { ShoppingCart, Heart, Star } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 const ProductCard = ({ product }) => {
-  // Adapter aux noms de ton model
+
   const { 
     _id, 
     name, 

@@ -27,8 +27,7 @@ const orderSchema = new mongoose.Schema({
       }
     }
   ],
-  
-  // Adresse de livraison (simplifié)
+
   shippingAddress: {
     fullName: { type: String, required: true },
     address: { type: String, required: true },
@@ -36,28 +35,27 @@ const orderSchema = new mongoose.Schema({
     phone: { type: String, required: true }
   },
   
-  // Prix total
+  
   totalPrice: {
     type: Number,
     required: true,
     default: 0
   },
   
-  // Statut de la commande
+
   status: {
     type: String,
     enum: ['en_attente', 'confirmee', 'expediee', 'livree', 'annulee'],
     default: 'en_attente'
   },
-  
-  // Payé ou pas
+ 
   isPaid: {
     type: Boolean,
     default: false
   }
   
 }, {
-  timestamps: true // Ajoute createdAt et updatedAt automatiquement
+  timestamps: true 
 });
 
 module.exports = mongoose.model('Order', orderSchema);
