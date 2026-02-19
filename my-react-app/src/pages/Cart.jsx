@@ -6,8 +6,7 @@ import { useAuth } from '../context/AuthContext';
 
 const Cart = () => {
   const [cart, setCart] = useState([]);
-  
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth(); 
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -32,22 +31,19 @@ const Cart = () => {
   };
 
   const handleCheckout = () => {
-    // ✅ Correction : isAuthenticated est un booléen — pas un appel de fonction
-    if (!isAuthenticated) {
+    if (!isAuthenticated()) { // ✅ appel de fonction avec ()
       navigate('/login');
       return;
     }
     // TODO: navigate('/checkout')
-    alert('Redirection vers le paiement (à implémenter)');
+    alert('Redirection vers le paiement (a implementer)');
   };
 
-  const total    = cartService.getCartTotal();
-  const shipping = total >= 50 ? 0 : 5;
-
-  // ✅ Correction : totalItems = somme des quantités (pas cart.length)
+  const total      = cartService.getCartTotal();
+  const shipping   = total >= 50 ? 0 : 5;
   const totalItems = cart.reduce((acc, item) => acc + item.quantity, 0);
 
-  // Panier vide
+  // ── Panier vide ──────────────────────────────────────────────────────────
   if (cart.length === 0) {
     return (
       <div className="min-h-screen flex flex-col items-center justify-center gap-4 text-center p-8">
@@ -65,13 +61,13 @@ const Cart = () => {
     );
   }
 
+  // ── Panier rempli ────────────────────────────────────────────────────────
   return (
     <div className="max-w-6xl mx-auto p-6">
 
-      {/* En-tête */}
+      {/* En-tete */}
       <div className="flex items-center justify-between mb-8">
         <h1 className="text-3xl font-bold text-gray-800">
-          {/* ✅ Correction : affiche le total d'articles, pas le nb de produits distincts */}
           Mon Panier <span className="text-gray-400 text-xl">({totalItems})</span>
         </h1>
         <button
@@ -84,7 +80,7 @@ const Cart = () => {
 
       <div className="grid lg:grid-cols-3 gap-8">
 
-        {/* Liste des articles */}
+        {/* ── Liste des articles ── */}
         <div className="lg:col-span-2 space-y-4">
           {cart.map(item => (
             <div key={item._id} className="bg-white rounded-xl shadow-sm p-4 flex gap-4 items-center">
@@ -105,9 +101,11 @@ const Cart = () => {
                 >
                   {item.name}
                 </Link>
-                <p className="text-gray-500 text-sm mt-1">{item.price.toFixed(2)} € / unité</p>
+                <p className="text-gray-500 text-sm mt-1">
+                  {item.price.toFixed(2)} EUR / unite
+                </p>
 
-                {/* Avertissement stock max atteint */}
+                {/* Avertissement stock max */}
                 {item.quantity >= item.countInStock && (
                   <p className="text-xs text-orange-500 mt-0.5">
                     Stock maximum atteint ({item.countInStock})
@@ -115,12 +113,12 @@ const Cart = () => {
                 )}
               </div>
 
-              {/* Quantité */}
+              {/* Quantite */}
               <div className="flex items-center gap-2 border rounded-lg px-2 py-1">
                 <button
                   onClick={() => handleUpdateQuantity(item._id, item.quantity - 1)}
-                  className="p-1 hover:text-blue-600 transition"
                   disabled={item.quantity <= 1}
+                  className="p-1 hover:text-blue-600 transition disabled:opacity-30"
                 >
                   <Minus size={16} />
                 </button>
@@ -137,7 +135,7 @@ const Cart = () => {
               {/* Prix total item */}
               <div className="text-right min-w-[80px]">
                 <p className="font-bold text-blue-600">
-                  {(item.price * item.quantity).toFixed(2)} €
+                  {(item.price * item.quantity).toFixed(2)} EUR
                 </p>
               </div>
 
@@ -151,7 +149,6 @@ const Cart = () => {
             </div>
           ))}
 
-          {/* Lien continuer shopping */}
           <Link
             to="/"
             className="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 transition mt-2"
@@ -161,30 +158,30 @@ const Cart = () => {
           </Link>
         </div>
 
-        {/* Résumé commande */}
+        {/* ── Resume commande ── */}
         <div className="lg:col-span-1">
           <div className="bg-white rounded-xl shadow-sm p-6 sticky top-6">
-            <h2 className="text-xl font-bold text-gray-800 mb-6">Résumé</h2>
+            <h2 className="text-xl font-bold text-gray-800 mb-6">Resume</h2>
 
             <div className="space-y-3 mb-6">
               <div className="flex justify-between text-gray-600">
                 <span>Sous-total</span>
-                <span>{total.toFixed(2)} €</span>
+                <span>{total.toFixed(2)} EUR</span>
               </div>
               <div className="flex justify-between text-gray-600">
                 <span>Livraison</span>
                 <span className={shipping === 0 ? 'text-green-600 font-medium' : ''}>
-                  {shipping === 0 ? 'Gratuite' : `${shipping.toFixed(2)} €`}
+                  {shipping === 0 ? 'Gratuite' : `${shipping.toFixed(2)} EUR`}
                 </span>
               </div>
               {shipping > 0 && (
                 <p className="text-xs text-orange-500">
-                  Plus que {(50 - total).toFixed(2)} € pour la livraison gratuite !
+                  Plus que {(50 - total).toFixed(2)} EUR pour la livraison gratuite !
                 </p>
               )}
               <div className="border-t pt-3 flex justify-between font-bold text-lg">
                 <span>Total</span>
-                <span className="text-blue-600">{(total + shipping).toFixed(2)} €</span>
+                <span className="text-blue-600">{(total + shipping).toFixed(2)} EUR</span>
               </div>
             </div>
 
@@ -192,8 +189,9 @@ const Cart = () => {
               onClick={handleCheckout}
               className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold hover:bg-blue-700 transition mb-3"
             >
-              {/* ✅ Correction : isAuthenticated est un booléen */}
-              {isAuthenticated ? 'Passer la commande' : 'Se connecter pour commander'}
+              {isAuthenticated() /* ✅ fonction avec () */
+                ? 'Passer la commande'
+                : 'Se connecter pour commander'}
             </button>
           </div>
         </div>

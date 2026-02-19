@@ -1,17 +1,12 @@
-import Navbar from "../components/Navbar";
 import Hero from "../components/Hero";
 import FeaturedProducts from "../components/FeaturedProducts";
-import Footer from "../components/Footer";
 
-
+// ✅ PAS de Navbar ni Footer ici — App.jsx les gere deja pour toutes les pages
 const Home = () => {
   return (
     <>
-      <Navbar />
       <Hero />
-      {/* <FeaturedProducts /> */}
-      <Footer/>
-     
+      <FeaturedProducts />
     </>
   );
 };

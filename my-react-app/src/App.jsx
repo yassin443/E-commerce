@@ -15,7 +15,7 @@ import Cart from './pages/Cart';
 import Dashboard from './pages/admin/Dashboard';
 import ManageProducts from './pages/admin/ManageProducts';
 import ManageOrders from './pages/admin/ManageOrders';
-// import ManageUsers from './pages/admin/ManageUsers';
+import ManageUsers from './pages/admin/ManageUsers';
 
 import './App.css';
 

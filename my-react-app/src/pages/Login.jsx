@@ -1,21 +1,31 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { login } from '../services/authService';
+import { login as loginRequest } from '../services/authService';
+import { useAuth } from '../context/AuthContext';
 
 const Login = () => {
-  const [email, setEmail] = useState('');
+  const [email, setEmail]       = useState('');
   const [password, setPassword] = useState('');
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [error, setError]       = useState('');
+  const [loading, setLoading]   = useState(false);
+
+  const { login } = useAuth(); // ✅ pour mettre a jour le contexte global
+  const navigate  = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setLoading(true);
     try {
-      const response = await login(email, password);
+      const response = await loginRequest(email, password);
+      // ✅ Sauvegarde du token ET mise a jour du contexte AuthContext
       localStorage.setItem('token', response.token);
+      login(response.user); // met user dans le state global → isAuthenticated() = true
       navigate('/');
     } catch (err) {
       setError('Email ou mot de passe incorrect');
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -59,17 +69,15 @@ const Login = () => {
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition duration-200"
+          disabled={loading}
+          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 disabled:bg-blue-300 transition duration-200"
         >
-          Se connecter
+          {loading ? 'Connexion...' : 'Se connecter'}
         </button>
 
         <p className="text-center text-sm text-gray-600 mt-4">
           Pas de compte ?{' '}
-          <Link
-            to="/register"
-            className="text-blue-600 hover:underline font-medium"
-          >
+          <Link to="/register" className="text-blue-600 hover:underline font-medium">
             S'inscrire
           </Link>
         </p>

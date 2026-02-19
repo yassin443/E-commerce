@@ -1,12 +1,12 @@
 import React from 'react';
-import { Facebook, Twitter, Dribbble, Globe, Send } from 'lucide-react';
+import { Facebook, Twitter, Dribbble, Globe } from 'lucide-react';
 
 const Footer = () => {
   return (
     <footer className="bg-sky-900 text-slate-300 py-12 px-6 md:px-12">
       <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
         
-        {/* Section Logo et Newsletter */}
+        
         <div className="space-y-6">
           <div className="flex items-center gap-2">
             <h2 className="text-3xl font-bold text-white tracking-tight">
@@ -50,7 +50,7 @@ const Footer = () => {
           </div>
         </div>
 
-        {/* Liens - Information */}
+       
         <div>
           <h3 className="text-white font-bold mb-6 border-b border-sky-800 pb-2">Information</h3>
           <ul className="space-y-3 text-sm">
@@ -62,7 +62,7 @@ const Footer = () => {
           </ul>
         </div>
 
-        {/* Liens - Quick Links */}
+        
         <div>
           <h3 className="text-white font-bold mb-6 border-b border-sky-800 pb-2">Quick Links</h3>
           <ul className="space-y-3 text-sm">
@@ -74,7 +74,6 @@ const Footer = () => {
           </ul>
         </div>
 
-        {/* Liens - My Accounts */}
         <div>
           <h3 className="text-white font-bold mb-6 border-b border-sky-800 pb-2">My Accounts</h3>
           <ul className="space-y-3 text-sm">
@@ -87,13 +86,13 @@ const Footer = () => {
         </div>
       </div>
 
-      {/* Barre de pied de page */}
+     
       <div className="max-w-7xl mx-auto mt-12 pt-6 border-t border-sky-800 flex flex-col md:flex-row justify-between items-center gap-6">
         <p className="text-xs">
           © Copyright 2026. All rights reserved. <span className="text-sky-400 font-medium">Themetags</span>
         </p>
         
-        {/* Logos de paiement simplifiés */}
+
         <div className="flex gap-4 items-center opacity-80">
           <div className="bg-slate-200 px-2 py-1 rounded text-[10px] font-black text-blue-800">VISA</div>
           <div className="bg-slate-200 px-2 py-1 rounded text-[10px] font-black text-red-500">MASTERCARD</div>

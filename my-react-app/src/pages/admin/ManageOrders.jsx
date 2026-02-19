@@ -1,376 +1,443 @@
 import { useState, useEffect } from 'react';
-import { Package, Trash2, Eye, Filter } from 'lucide-react';
-import { useAuth } from '../../context/AuthContext';
-import * as orderService from '../../services/orderService';
+import {
+  Loader, Search, X, Trash2, ChevronDown, ChevronUp,
+  Package, Clock, CheckCircle, Truck, XCircle, ShoppingBag
+} from 'lucide-react';
+import orderService from '../../services/orderService';
 
-const ManageOrders = () => {
-  const [orders, setOrders] = useState([]);
-  const [filteredOrders, setFilteredOrders] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [statusFilter, setStatusFilter] = useState('all');
-  const [selectedOrder, setSelectedOrder] = useState(null);
-  const { user } = useAuth();
+// ─── Statuts (correspondent exactement à l'enum du model) ────────────────────
+const STATUSES = [
+  { value: 'en_attente', label: 'En attente',  color: 'bg-yellow-100 text-yellow-700', icon: Clock        },
+  { value: 'confirmee',  label: 'Confirmée',   color: 'bg-blue-100 text-blue-700',     icon: CheckCircle  },
+  { value: 'expediee',   label: 'Expédiée',    color: 'bg-indigo-100 text-indigo-700', icon: Truck        },
+  { value: 'livree',     label: 'Livrée',      color: 'bg-green-100 text-green-700',   icon: Package      },
+  { value: 'annulee',    label: 'Annulée',     color: 'bg-red-100 text-red-700',       icon: XCircle      },
+];
 
-  // Charger les commandes
-  useEffect(() => {
-    loadOrders();
-  }, []);
+const getStatusInfo = (value) =>
+  STATUSES.find((s) => s.value === value) || STATUSES[0];
 
-  // Filtrer les commandes
-  useEffect(() => {
-    if (statusFilter === 'all') {
-      setFilteredOrders(orders);
-    } else {
-      setFilteredOrders(orders.filter(order => order.status === statusFilter));
-    }
-  }, [statusFilter, orders]);
+// ─── Composant principal ──────────────────────────────────────────────────────
+export default function ManageOrders() {
+  const [orders, setOrders]         = useState([]);
+  const [loading, setLoading]       = useState(true);
+  const [error, setError]           = useState(null);
+  const [successMsg, setSuccessMsg] = useState(null);
 
-  const loadOrders = async () => {
+  const [search, setSearch]         = useState('');
+  const [filterStatus, setFilterStatus] = useState('');
+
+  // Ligne dépliée pour voir les détails
+  const [expandedId, setExpandedId] = useState(null);
+
+  // Confirmation suppression
+  const [deleteTarget, setDeleteTarget]   = useState(null);
+  const [deleteLoading, setDeleteLoading] = useState(false);
+
+  // Statut en cours de changement (par ordre id)
+  const [statusLoading, setStatusLoading] = useState(null);
+
+  // ─── Fetch ─────────────────────────────────────────────────────────────────
+  const fetchOrders = async () => {
     try {
       setLoading(true);
-      const data = await orderService.getAllOrders(user?.token);
+      setError(null);
+      const data = await orderService.getAllOrders();
       setOrders(data);
-      setFilteredOrders(data);
-    } catch (error) {
-      alert('Erreur lors du chargement des commandes');
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors du chargement des commandes.');
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => { fetchOrders(); }, []);
+
+  // ─── Flash ─────────────────────────────────────────────────────────────────
+  const flash = (msg) => {
+    setSuccessMsg(msg);
+    setTimeout(() => setSuccessMsg(null), 3500);
+  };
+
+  // ─── Changer le statut ─────────────────────────────────────────────────────
   const handleStatusChange = async (orderId, newStatus) => {
-    if (!window.confirm(`Changer le statut en "${newStatus}" ?`)) return;
-
     try {
-      await orderService.updateOrderStatus(orderId, newStatus, user?.token);
-      loadOrders();
-      alert('Statut mis à jour !');
-    } catch (error) {
-      alert(error.message);
+      setStatusLoading(orderId);
+      await orderService.updateOrderStatus(orderId, newStatus);
+      flash(`✓ Statut mis à jour : "${getStatusInfo(newStatus).label}"`);
+      fetchOrders();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors du changement de statut.');
+    } finally {
+      setStatusLoading(null);
     }
   };
 
-  const handleDelete = async (orderId) => {
-    if (!window.confirm('Supprimer cette commande ? Le stock sera restauré.')) return;
-
+  // ─── Supprimer ─────────────────────────────────────────────────────────────
+  const handleDelete = async () => {
+    if (!deleteTarget) return;
     try {
-      await orderService.deleteOrder(orderId, user?.token);
-      loadOrders();
-      alert('Commande supprimée !');
-    } catch (error) {
-      alert(error.message);
+      setDeleteLoading(true);
+      await orderService.deleteOrder(deleteTarget._id);
+      flash('✓ Commande supprimée avec succès !');
+      setDeleteTarget(null);
+      fetchOrders();
+    } catch (err) {
+      setError(err.response?.data?.message || 'Erreur lors de la suppression.');
+      setDeleteTarget(null);
+    } finally {
+      setDeleteLoading(false);
     }
   };
 
-  const getStatusBadge = (status) => {
-    const badges = {
-      en_attente: 'bg-yellow-100 text-yellow-800',
-      confirmee: 'bg-blue-100 text-blue-800',
-      expediee: 'bg-purple-100 text-purple-800',
-      livree: 'bg-green-100 text-green-800',
-      annulee: 'bg-red-100 text-red-800'
-    };
+  // ─── Filtres ───────────────────────────────────────────────────────────────
+  const filtered = orders.filter((o) => {
+    const matchSearch =
+      o._id.toLowerCase().includes(search.toLowerCase()) ||
+      o.user?.name?.toLowerCase().includes(search.toLowerCase()) ||
+      o.user?.email?.toLowerCase().includes(search.toLowerCase());
+    const matchStatus = filterStatus ? o.status === filterStatus : true;
+    return matchSearch && matchStatus;
+  });
 
-    const labels = {
-      en_attente: 'En attente',
-      confirmee: 'Confirmée',
-      expediee: 'Expédiée',
-      livree: 'Livrée',
-      annulee: 'Annulée'
-    };
+  // ─── Stats ─────────────────────────────────────────────────────────────────
+  const stats = STATUSES.map((s) => ({
+    ...s,
+    count: orders.filter((o) => o.status === s.value).length,
+  }));
 
-    return (
-      <span className={`px-3 py-1 rounded-full text-xs font-semibold ${badges[status]}`}>
-        {labels[status]}
-      </span>
-    );
-  };
+  const revenue = orders
+    .filter((o) => o.status !== 'annulee')
+    .reduce((acc, o) => acc + o.totalPrice, 0);
 
-  if (loading) {
-    return (
-      <div className="flex items-center justify-center min-h-screen">
-        <div className="text-center">
-          <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-blue-600 mx-auto mb-4"></div>
-          <p className="text-gray-600">Chargement des commandes...</p>
-        </div>
-      </div>
-    );
-  }
-
+  // ─── Render ────────────────────────────────────────────────────────────────
   return (
-    <div className="max-w-7xl mx-auto p-6">
-      
-   
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-800 mb-2">
-          Gestion des Commandes
-        </h1>
-        <p className="text-gray-600">
-          {orders.length} commande(s) au total
-        </p>
-      </div>
+    <div className="min-h-screen bg-gray-50 p-6">
+      <div className="max-w-7xl mx-auto">
 
-      <div className="bg-white rounded-lg shadow p-4 mb-6">
-        <div className="flex items-center gap-3 mb-2">
-          <Filter size={20} className="text-gray-600" />
-          <span className="font-semibold text-gray-700">Filtrer par statut :</span>
+        {/* ── En-tête ── */}
+        <div className="mb-8">
+          <h1 className="text-3xl font-bold text-gray-800">Gestion des Commandes</h1>
+          <p className="text-gray-500 mt-1">
+            {orders.length} commande{orders.length !== 1 ? 's' : ''} au total
+          </p>
         </div>
-        
-        <div className="flex flex-wrap gap-2">
-          <button
-            onClick={() => setStatusFilter('all')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'all'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            Toutes ({orders.length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('en_attente')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'en_attente'
-                ? 'bg-yellow-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            En attente ({orders.filter(o => o.status === 'en_attente').length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('confirmee')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'confirmee'
-                ? 'bg-blue-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            Confirmées ({orders.filter(o => o.status === 'confirmee').length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('expediee')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'expediee'
-                ? 'bg-purple-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            Expédiées ({orders.filter(o => o.status === 'expediee').length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('livree')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'livree'
-                ? 'bg-green-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            Livrées ({orders.filter(o => o.status === 'livree').length})
-          </button>
-          <button
-            onClick={() => setStatusFilter('annulee')}
-            className={`px-4 py-2 rounded-lg transition ${
-              statusFilter === 'annulee'
-                ? 'bg-red-600 text-white'
-                : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-            }`}
-          >
-            Annulées ({orders.filter(o => o.status === 'annulee').length})
-          </button>
-        </div>
-      </div>
 
-      <div className="bg-white rounded-lg shadow overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full">
-            <thead className="bg-gray-50 border-b">
-              <tr>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  ID Commande
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Client
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Articles
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Total
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Statut
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Date
-                </th>
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">
-                  Actions
-                </th>
-              </tr>
-            </thead>
-            <tbody className="divide-y">
-              {filteredOrders.length === 0 ? (
-                <tr>
-                  <td colSpan="7" className="px-6 py-8 text-center text-gray-500">
-                    <Package size={48} className="mx-auto mb-2 text-gray-300" />
-                    Aucune commande trouvée
-                  </td>
-                </tr>
-              ) : (
-                filteredOrders.map((order) => (
-                  <tr key={order._id} className="hover:bg-gray-50">
-                    <td className="px-6 py-4 text-sm text-gray-900 font-mono">
-                      {order._id.slice(-8)}
-                    </td>
-                    <td className="px-6 py-4 text-sm">
-                      <div>
-                        <p className="font-medium text-gray-900">
-                          {order.user?.name || 'N/A'}
-                        </p>
-                        <p className="text-gray-500 text-xs">
-                          {order.user?.email || 'N/A'}
-                        </p>
-                      </div>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-900">
-                      {order.orderItems.length} article(s)
-                    </td>
-                    <td className="px-6 py-4 text-sm font-semibold text-gray-900">
-                      ${order.totalPrice.toFixed(2)}
-                    </td>
-                    <td className="px-6 py-4">
-                      
-                      <select
-                        value={order.status}
-                        onChange={(e) => handleStatusChange(order._id, e.target.value)}
-                        className="text-sm border rounded px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+        {/* ── Notifications ── */}
+        {successMsg && (
+          <div className="mb-4 px-4 py-3 bg-green-50 border border-green-200 rounded-lg text-sm text-green-700 font-medium">
+            {successMsg}
+          </div>
+        )}
+        {error && (
+          <div className="mb-4 px-4 py-3 bg-red-50 border border-red-200 rounded-lg text-sm text-red-700">
+            {error}
+          </div>
+        )}
+
+        {/* ── Stats ── */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 mb-8">
+          {/* Chiffre d'affaires */}
+          <div className="bg-white rounded-xl p-4 shadow-sm border-l-4 border-blue-500 col-span-2 sm:col-span-1 flex items-center justify-between lg:col-span-1">
+            <div>
+              <p className="text-xs text-gray-500 font-medium uppercase tracking-wide">CA net</p>
+              <p className="text-2xl font-bold text-blue-600 mt-1">{revenue.toFixed(2)} €</p>
+            </div>
+            <ShoppingBag className="text-blue-400" size={28} />
+          </div>
+
+          {/* Une card par statut */}
+          {stats.map((s) => {
+            const Icon = s.icon;
+            return (
+              <div
+                key={s.value}
+                onClick={() => setFilterStatus(filterStatus === s.value ? '' : s.value)}
+                className={`bg-white rounded-xl p-4 shadow-sm cursor-pointer transition border-2 ${
+                  filterStatus === s.value ? 'border-blue-400' : 'border-transparent'
+                }`}
+              >
+                <p className="text-xs text-gray-500 font-medium uppercase tracking-wide truncate">
+                  {s.label}
+                </p>
+                <div className="flex items-center justify-between mt-1">
+                  <p className="text-2xl font-bold text-gray-800">{s.count}</p>
+                  <Icon size={22} className="text-gray-400" />
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* ── Barre de recherche + filtre ── */}
+        <div className="flex flex-col sm:flex-row gap-3 mb-5">
+          <div className="relative flex-1">
+            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
+            <input
+              type="text"
+              placeholder="Rechercher par ID, nom ou email client…"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              className="w-full pl-10 pr-10 py-2 border border-gray-200 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white text-sm"
+            />
+            {search && (
+              <button
+                onClick={() => setSearch('')}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
+              >
+                <X size={16} />
+              </button>
+            )}
+          </div>
+          <select
+            value={filterStatus}
+            onChange={(e) => setFilterStatus(e.target.value)}
+            className="px-4 py-2 border border-gray-200 rounded-lg text-sm bg-white focus:ring-2 focus:ring-blue-500 outline-none"
+          >
+            <option value="">Tous les statuts</option>
+            {STATUSES.map((s) => (
+              <option key={s.value} value={s.value}>{s.label}</option>
+            ))}
+          </select>
+        </div>
+
+        {/* ── Tableau ── */}
+        {loading ? (
+          <div className="flex flex-col items-center justify-center py-20 text-gray-400">
+            <Loader className="animate-spin mb-4" size={36} />
+            <p>Chargement des commandes…</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="flex flex-col items-center justify-center py-20 text-gray-400">
+            <ShoppingBag size={56} className="mb-4 text-gray-300" />
+            <p className="text-lg font-medium">Aucune commande trouvée</p>
+          </div>
+        ) : (
+          <div className="bg-white rounded-xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="min-w-full divide-y divide-gray-100">
+                <thead className="bg-gray-50">
+                  <tr>
+                    {['', 'ID', 'Client', 'Date', 'Articles', 'Total', 'Payée', 'Statut', 'Actions'].map((h) => (
+                      <th
+                        key={h}
+                        className="px-4 py-3 text-left text-xs font-semibold text-gray-500 uppercase tracking-wider whitespace-nowrap"
                       >
-                        <option value="en_attente">En attente</option>
-                        <option value="confirmee">Confirmée</option>
-                        <option value="expediee">Expédiée</option>
-                        <option value="livree">Livrée</option>
-                        <option value="annulee">Annulée</option>
-                      </select>
-                    </td>
-                    <td className="px-6 py-4 text-sm text-gray-500">
-                      {new Date(order.createdAt).toLocaleDateString('fr-FR')}
-                    </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setSelectedOrder(order)}
-                          className="p-2 text-blue-600 hover:bg-blue-50 rounded transition"
-                          title="Voir détails"
-                        >
-                          <Eye size={18} />
-                        </button>
-                        <button
-                          onClick={() => handleDelete(order._id)}
-                          className="p-2 text-red-600 hover:bg-red-50 rounded transition"
-                          title="Supprimer"
-                        >
-                          <Trash2 size={18} />
-                        </button>
-                      </div>
-                    </td>
+                        {h}
+                      </th>
+                    ))}
                   </tr>
-                ))
+                </thead>
+                <tbody className="divide-y divide-gray-100">
+                  {filtered.map((order, i) => {
+                    const statusInfo = getStatusInfo(order.status);
+                    const StatusIcon = statusInfo.icon;
+                    const isExpanded = expandedId === order._id;
+
+                    return (
+                      <>
+                        <tr
+                          key={order._id}
+                          className={`hover:bg-gray-50 transition ${i % 2 === 0 ? '' : 'bg-gray-50/50'}`}
+                        >
+                          {/* Toggle détails */}
+                          <td className="px-3 py-4">
+                            <button
+                              onClick={() => setExpandedId(isExpanded ? null : order._id)}
+                              className="p-1 text-gray-400 hover:text-gray-700 transition rounded"
+                            >
+                              {isExpanded ? <ChevronUp size={16} /> : <ChevronDown size={16} />}
+                            </button>
+                          </td>
+
+                          {/* ID raccourci */}
+                          <td className="px-4 py-4">
+                            <span className="text-xs font-mono text-gray-500 bg-gray-100 px-2 py-1 rounded">
+                              #{order._id.slice(-8).toUpperCase()}
+                            </span>
+                          </td>
+
+                          {/* Client */}
+                          <td className="px-4 py-4">
+                            <p className="text-sm font-semibold text-gray-900">
+                              {order.user?.name || '—'}
+                            </p>
+                            <p className="text-xs text-gray-400">{order.user?.email || '—'}</p>
+                          </td>
+
+                          {/* Date */}
+                          <td className="px-4 py-4 text-sm text-gray-500 whitespace-nowrap">
+                            {new Date(order.createdAt).toLocaleDateString('fr-FR', {
+                              day: '2-digit', month: 'short', year: 'numeric'
+                            })}
+                          </td>
+
+                          {/* Nb articles */}
+                          <td className="px-4 py-4 text-sm text-gray-600 text-center">
+                            {order.orderItems?.reduce((acc, i) => acc + i.quantity, 0)}
+                          </td>
+
+                          {/* Total */}
+                          <td className="px-4 py-4 text-sm font-bold text-gray-900 whitespace-nowrap">
+                            {Number(order.totalPrice).toFixed(2)} €
+                          </td>
+
+                          {/* Payée */}
+                          <td className="px-4 py-4">
+                            <span className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                              order.isPaid
+                                ? 'bg-green-100 text-green-700'
+                                : 'bg-gray-100 text-gray-500'
+                            }`}>
+                              {order.isPaid ? 'Oui' : 'Non'}
+                            </span>
+                          </td>
+
+                          {/* Statut — select */}
+                          <td className="px-4 py-4">
+                            {statusLoading === order._id ? (
+                              <Loader size={16} className="animate-spin text-blue-500" />
+                            ) : (
+                              <div className="relative">
+                                <span className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-semibold rounded-full ${statusInfo.color}`}>
+                                  <StatusIcon size={12} />
+                                  {statusInfo.label}
+                                </span>
+                                <select
+                                  value={order.status}
+                                  onChange={(e) => handleStatusChange(order._id, e.target.value)}
+                                  className="absolute inset-0 opacity-0 cursor-pointer w-full"
+                                  title="Changer le statut"
+                                >
+                                  {STATUSES.map((s) => (
+                                    <option key={s.value} value={s.value}>{s.label}</option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
+                          </td>
+
+                          {/* Actions */}
+                          <td className="px-4 py-4">
+                            <button
+                              onClick={() => setDeleteTarget(order)}
+                              className="p-2 text-red-400 hover:text-red-600 hover:bg-red-50 rounded-lg transition"
+                              title="Supprimer"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </td>
+                        </tr>
+
+                        {/* ── Ligne dépliée : détails commande ── */}
+                        {isExpanded && (
+                          <tr key={`${order._id}-expanded`} className="bg-blue-50/40">
+                            <td colSpan={9} className="px-8 py-4">
+                              <div className="grid sm:grid-cols-2 gap-6">
+
+                                {/* Articles */}
+                                <div>
+                                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                                    Articles commandés
+                                  </p>
+                                  <div className="space-y-2">
+                                    {order.orderItems?.map((item, idx) => (
+                                      <div key={idx} className="flex items-center gap-3 bg-white rounded-lg p-3 border border-gray-100">
+                                        {item.product?.image && (
+                                          <img
+                                            src={item.product.image}
+                                            alt={item.product?.name}
+                                            className="w-10 h-10 object-cover rounded-md border border-gray-100 flex-shrink-0"
+                                            onError={(e) => { e.target.style.display = 'none'; }}
+                                          />
+                                        )}
+                                        <div className="flex-1 min-w-0">
+                                          <p className="text-sm font-medium text-gray-800 truncate">
+                                            {item.product?.name || 'Produit supprimé'}
+                                          </p>
+                                          <p className="text-xs text-gray-400">
+                                            {item.quantity} × {Number(item.price).toFixed(2)} €
+                                          </p>
+                                        </div>
+                                        <p className="text-sm font-bold text-gray-700 whitespace-nowrap">
+                                          {(item.quantity * item.price).toFixed(2)} €
+                                        </p>
+                                      </div>
+                                    ))}
+                                  </div>
+                                </div>
+
+                                {/* Adresse de livraison */}
+                                <div>
+                                  <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">
+                                    Adresse de livraison
+                                  </p>
+                                  <div className="bg-white rounded-lg p-4 border border-gray-100 text-sm space-y-1">
+                                    <p className="font-semibold text-gray-800">
+                                      {order.shippingAddress?.fullName}
+                                    </p>
+                                    <p className="text-gray-600">{order.shippingAddress?.address}</p>
+                                    <p className="text-gray-600">{order.shippingAddress?.city}</p>
+                                    <p className="text-gray-600">📞 {order.shippingAddress?.phone}</p>
+                                  </div>
+                                </div>
+                              </div>
+                            </td>
+                          </tr>
+                        )}
+                      </>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+
+        {/* ══ Modal confirmation suppression ══ */}
+        {deleteTarget && (
+          <div
+            className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4"
+            onClick={() => setDeleteTarget(null)}
+          >
+            <div
+              className="bg-white rounded-2xl p-8 w-full max-w-md shadow-2xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <h2 className="text-xl font-bold text-gray-800 mb-3">
+                🗑 Supprimer la commande ?
+              </h2>
+              <p className="text-gray-500 mb-2 text-sm">
+                Commande <span className="font-mono font-semibold text-gray-700">
+                  #{deleteTarget._id.slice(-8).toUpperCase()}
+                </span> de <strong>{deleteTarget.user?.name}</strong>
+              </p>
+              {deleteTarget.status !== 'annulee' && (
+                <div className="bg-orange-50 border border-orange-200 rounded-lg px-4 py-3 mb-4 text-sm text-orange-700">
+                  ⚠️ Le stock des articles sera automatiquement restitué.
+                </div>
               )}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      
-      {selectedOrder && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
-          <div className="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-y-auto">
-            <div className="p-6">
-              <div className="flex justify-between items-start mb-6">
-                <div>
-                  <h2 className="text-2xl font-bold text-gray-800">
-                    Commande #{selectedOrder._id.slice(-8)}
-                  </h2>
-                  <p className="text-gray-600">
-                    {new Date(selectedOrder.createdAt).toLocaleString('fr-FR')}
-                  </p>
-                </div>
+              <p className="text-gray-400 text-sm mb-6">Cette action est irréversible.</p>
+              <div className="flex gap-3 justify-end">
                 <button
-                  onClick={() => setSelectedOrder(null)}
-                  className="text-gray-400 hover:text-gray-600 text-2xl"
+                  onClick={() => setDeleteTarget(null)}
+                  className="px-5 py-2.5 rounded-lg bg-gray-100 hover:bg-gray-200 text-gray-700 font-medium transition text-sm"
                 >
-                  ×
+                  Annuler
                 </button>
-              </div>
-
-             
-              <div className="mb-6">
-                <h3 className="font-semibold text-gray-800 mb-2">Client</h3>
-                <div className="bg-gray-50 p-4 rounded">
-                  <p><strong>Nom :</strong> {selectedOrder.user?.name}</p>
-                  <p><strong>Email :</strong> {selectedOrder.user?.email}</p>
-                </div>
-              </div>
-
-              <div className="mb-6">
-                <h3 className="font-semibold text-gray-800 mb-2">Adresse de livraison</h3>
-                <div className="bg-gray-50 p-4 rounded">
-                  <p><strong>Nom :</strong> {selectedOrder.shippingAddress.fullName}</p>
-                  <p><strong>Adresse :</strong> {selectedOrder.shippingAddress.address}</p>
-                  <p><strong>Ville :</strong> {selectedOrder.shippingAddress.city}</p>
-                  <p><strong>Téléphone :</strong> {selectedOrder.shippingAddress.phone}</p>
-                </div>
-              </div>
-
-             
-              <div className="mb-6">
-                <h3 className="font-semibold text-gray-800 mb-2">Articles commandés</h3>
-                <div className="border rounded overflow-hidden">
-                  {selectedOrder.orderItems.map((item, index) => (
-                    <div key={index} className="flex items-center gap-4 p-4 border-b last:border-b-0 bg-gray-50">
-                      <img
-                        src={item.product?.image || 'https://via.placeholder.com/80'}
-                        alt={item.product?.name || 'Produit'}
-                        className="w-16 h-16 object-cover rounded"
-                      />
-                      <div className="flex-1">
-                        <p className="font-medium">{item.product?.name || 'N/A'}</p>
-                        <p className="text-sm text-gray-600">Quantité : {item.quantity}</p>
-                      </div>
-                      <p className="font-semibold">${item.price.toFixed(2)}</p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <div className="border-t pt-4">
-                <div className="flex justify-between items-center mb-4">
-                  <span className="text-lg font-semibold">Total</span>
-                  <span className="text-2xl font-bold text-blue-600">
-                    ${selectedOrder.totalPrice.toFixed(2)}
-                  </span>
-                </div>
-                <div className="flex justify-between items-center">
-                  <span className="text-lg font-semibold">Statut</span>
-                  {getStatusBadge(selectedOrder.status)}
-                </div>
-                <div className="flex justify-between items-center mt-2">
-                  <span className="text-lg font-semibold">Payé</span>
-                  <span className={`px-3 py-1 rounded-full text-xs font-semibold ${
-                    selectedOrder.isPaid 
-                      ? 'bg-green-100 text-green-800' 
-                      : 'bg-red-100 text-red-800'
-                  }`}>
-                    {selectedOrder.isPaid ? 'Oui' : 'Non'}
-                  </span>
-                </div>
+                <button
+                  onClick={handleDelete}
+                  disabled={deleteLoading}
+                  className="px-5 py-2.5 rounded-lg bg-red-600 hover:bg-red-700 disabled:bg-red-300 text-white font-semibold transition text-sm"
+                >
+                  {deleteLoading ? 'Suppression…' : 'Supprimer'}
+                </button>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        )}
+
+      </div>
     </div>
   );
-};
-
-export default ManageOrders;
+}

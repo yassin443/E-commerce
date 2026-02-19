@@ -1,16 +1,20 @@
 import { useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { register } from '../services/authService';
+import { register as registerRequest } from '../services/authService';
+import { useAuth } from '../context/AuthContext';
 
 const Register = () => {
   const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
+    name:            '',
+    email:           '',
+    password:        '',
     confirmPassword: ''
   });
-  const [error, setError] = useState('');
-  const navigate = useNavigate();
+  const [error, setError]     = useState('');
+  const [loading, setLoading] = useState(false);
+
+  const { login } = useAuth(); // ✅ pour mettre a jour le contexte apres inscription
+  const navigate  = useNavigate();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -18,15 +22,33 @@ const Register = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+
     if (formData.password !== formData.confirmPassword) {
       setError('Les mots de passe ne correspondent pas');
       return;
     }
+
+    setLoading(true);
     try {
-      await register(formData);
-      navigate('/login');
+      const response = await registerRequest({
+        name:     formData.name,
+        email:    formData.email,
+        password: formData.password,
+      });
+      // ✅ Si l'authService retourne un token apres inscription, on connecte directement
+      if (response.token) {
+        localStorage.setItem('token', response.token);
+        login(response.user);
+        navigate('/');
+      } else {
+        // Sinon on redirige vers login
+        navigate('/login');
+      }
     } catch (err) {
-      setError("Erreur lors de l'inscription");
+      setError(err.response?.data?.message || "Erreur lors de l'inscription");
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -92,17 +114,15 @@ const Register = () => {
 
         <button
           type="submit"
-          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 transition duration-200"
+          disabled={loading}
+          className="w-full bg-blue-600 text-white py-2 rounded-lg font-semibold hover:bg-blue-700 disabled:bg-blue-300 transition duration-200"
         >
-          S'inscrire
+          {loading ? 'Inscription...' : "S'inscrire"}
         </button>
 
         <p className="text-center text-sm text-gray-600 mt-4">
-          Déjà un compte ?{' '}
-          <Link
-            to="/login"
-            className="text-blue-600 hover:underline font-medium"
-          >
+          Deja un compte ?{' '}
+          <Link to="/login" className="text-blue-600 hover:underline font-medium">
             Se connecter
           </Link>
         </p>

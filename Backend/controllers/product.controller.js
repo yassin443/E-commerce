@@ -1,6 +1,5 @@
 const Product = require('../models/product.model');
 
-
 exports.getAllProducts = async (req, res) => {
     try {
         const products = await Product.find();
@@ -9,7 +8,6 @@ exports.getAllProducts = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
-
 
 exports.getProductById = async (req, res) => {
     try {
@@ -25,26 +23,27 @@ exports.getProductById = async (req, res) => {
     }
 };
 
-
 exports.createProduct = async (req, res) => {
     try {
         const {
             name,
             price,
             description,
-        
             category,
-            countInStock
+            countInStock,
+            brand,  // ✅ ajouté
+            image   // ✅ ajouté
         } = req.body;
 
         const product = await Product.create({
             name,
             price,
             description,
-            
             category,
             countInStock,
-            createdBy: req.user._id // admin qui crée le produit
+            brand,  // ✅ ajouté
+            image   // ✅ ajouté
+            // ✅ supprimé : createdBy n'existe pas dans le model
         });
 
         res.status(201).json({
@@ -56,7 +55,6 @@ exports.createProduct = async (req, res) => {
     }
 };
 
-
 exports.updateProduct = async (req, res) => {
     try {
         const {
@@ -65,7 +63,8 @@ exports.updateProduct = async (req, res) => {
             description,
             image,
             category,
-            countInStock
+            countInStock,
+            brand  // ✅ ajouté aussi dans update
         } = req.body;
 
         const product = await Product.findByIdAndUpdate(
@@ -76,7 +75,8 @@ exports.updateProduct = async (req, res) => {
                 description,
                 image,
                 category,
-                countInStock
+                countInStock,
+                brand  // ✅ ajouté
             },
             { new: true }
         );
@@ -110,7 +110,6 @@ exports.deleteProduct = async (req, res) => {
         res.status(500).json({ message: error.message });
     }
 };
-
 
 const productController = {
     getAllProducts: exports.getAllProducts,
