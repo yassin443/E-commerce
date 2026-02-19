@@ -19,6 +19,7 @@ const productService = {
   updateProduct: async (id, productData) => {
     const response = await API.put(`/products/${id}`, productData);
     return response.data;
+    
   },
 
   deleteProduct: async (id) => {
