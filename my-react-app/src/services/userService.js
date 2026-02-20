@@ -1,8 +1,9 @@
 import API from './api';
 
 const userService = {
+  // GET /users/admin → tous les users
   getAllUsers: async () => {
-    const response = await API.get('/users');
+    const response = await API.get('/users/admin');
     return response.data;
   },
 
@@ -11,18 +12,14 @@ const userService = {
     return response.data;
   },
 
-  createUser: async (userData) => {
-    const response = await API.post('/users', userData);
-    return response.data;
-  },
-
   updateUser: async (id, userData) => {
     const response = await API.put(`/users/${id}`, userData);
     return response.data;
   },
 
+  // PUT /users/role/:id (pas PATCH /users/:id/role)
   updateUserRole: async (id, role) => {
-    const response = await API.patch(`/users/${id}/role`, { role });
+    const response = await API.put(`/users/role/${id}`, { role });
     return response.data;
   },
 
