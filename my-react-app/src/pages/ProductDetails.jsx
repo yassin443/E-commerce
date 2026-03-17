@@ -2,8 +2,8 @@ import { useState, useEffect } from 'react';
 import { useParams, useNavigate, Link } from 'react-router-dom';
 import { ShoppingCart, Heart, ArrowLeft } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import productService from '../services/productService';   // ✅ default import
-import * as cartService from '../services/cartService';    // ✅ named exports
+import productService from '../services/productService';   
+import * as cartService from '../services/cartService';    
 
 const ProductDetails = () => {
   const { id }       = useParams();
@@ -32,7 +32,7 @@ const ProductDetails = () => {
     fetchProduct();
   }, [id]);
 
-  // ✅ Branche sur cartService localStorage (plus de faux setTimeout)
+  
   const handleAddToCart = () => {
     if (!isAuthenticated()) {
       navigate('/login');
@@ -250,10 +250,8 @@ const ProductDetails = () => {
                   <dt className="text-gray-600">Stock disponible :</dt>
                   <dd className="font-medium text-gray-900">{product.countInStock} unites</dd>
                 </div>
-                <div className="flex justify-between">
-                  <dt className="text-gray-600">ID Produit :</dt>
-                  <dd className="font-medium text-gray-900 text-xs">{product._id}</dd>
-                </div>
+                
+                
               </dl>
             </div>
             <div>

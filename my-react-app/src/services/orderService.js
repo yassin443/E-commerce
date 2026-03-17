@@ -17,13 +17,13 @@ const orderService = {
     return response.data;
   },
 
-  // cancelOrder → DELETE /orders/:id (pas PUT !)
+  
   cancelOrder: async (id) => {
     const response = await API.delete(`/orders/${id}`);
     return response.data;
   },
 
-  // Routes ADMIN → /orders/admin et /orders/admin/:id
+
   getAllOrders: async () => {
     const response = await API.get('/orders/admin');
     return response.data;

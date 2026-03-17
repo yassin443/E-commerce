@@ -26,10 +26,9 @@ const Shop = () => {
     fetchProducts();
   }, []);
 
-  // Categories uniques
+
   const categories = [...new Set(products.map(p => p.category).filter(Boolean))];
 
-  // Filtrage + tri
   useEffect(() => {
     let result = products;
 
@@ -64,7 +63,7 @@ const Shop = () => {
   return (
     <div className="min-h-screen bg-gray-50">
 
-      {/* ── Hero ── */}
+      
       <div className="bg-sky-900 text-white py-12 px-6 text-center">
         <h1 className="text-4xl font-bold mb-2">Notre Boutique</h1>
         <p className="text-sky-300">Decouvrez tous nos produits</p>
@@ -72,9 +71,9 @@ const Shop = () => {
 
       <div className="max-w-7xl mx-auto px-6 py-8">
 
-        {/* ── Filtres ── */}
+        
         <div className="flex flex-col sm:flex-row gap-3 mb-8">
-          {/* Recherche */}
+        
           <div className="relative flex-1">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400" size={18} />
             <input
@@ -91,7 +90,7 @@ const Shop = () => {
             )}
           </div>
 
-          {/* Categorie */}
+    
           <select
             value={category}
             onChange={(e) => setCategory(e.target.value)}
@@ -103,7 +102,7 @@ const Shop = () => {
             ))}
           </select>
 
-          {/* Tri */}
+    
           <select
             value={sort}
             onChange={(e) => setSort(e.target.value)}
@@ -115,8 +114,7 @@ const Shop = () => {
             <option value="price_desc">Prix decroissant</option>
           </select>
 
-          {/* Reset */}
-          {hasFilters && (
+             {hasFilters && (
             <button
               onClick={clearFilters}
               className="px-4 py-2.5 text-sm text-red-500 border border-red-200 rounded-lg hover:bg-red-50 transition"
@@ -126,12 +124,12 @@ const Shop = () => {
           )}
         </div>
 
-        {/* ── Resultat ── */}
+        
         <p className="text-sm text-gray-500 mb-6">
           {filtered.length} produit{filtered.length !== 1 ? 's' : ''} trouve{filtered.length !== 1 ? 's' : ''}
         </p>
 
-        {/* ── Contenu ── */}
+     
         {loading ? (
           <div className="flex justify-center items-center h-64">
             <Loader className="animate-spin text-blue-600" size={40} />

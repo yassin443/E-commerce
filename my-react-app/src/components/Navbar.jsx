@@ -99,7 +99,7 @@ const Navbar = () => {
               </>
             )}
 
-            {/* SI CONNECTE */}
+         
             {isAuthenticated() && (
               <>
                 {isAdmin() && (
@@ -132,7 +132,7 @@ const Navbar = () => {
               </>
             )}
 
-            {/* Panier */}
+            
             <Link to="/cart" className="relative">
               <ShoppingCart className="hover:text-blue-600 transition" size={22} />
               {cartCount > 0 && (
@@ -143,7 +143,7 @@ const Navbar = () => {
             </Link>
           </div>
 
-          {/* Mobile */}
+          
           <div className="flex md:hidden items-center gap-4">
             <Link to="/cart" className="relative">
               <ShoppingCart className="hover:text-blue-600 transition" size={22} />

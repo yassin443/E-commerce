@@ -13,7 +13,7 @@ const Register = () => {
   const [error, setError]     = useState('');
   const [loading, setLoading] = useState(false);
 
-  const { login } = useAuth(); // ✅ pour mettre a jour le contexte apres inscription
+  const { login } = useAuth();
   const navigate  = useNavigate();
 
   const handleChange = (e) => {
@@ -36,13 +36,13 @@ const Register = () => {
         email:    formData.email,
         password: formData.password,
       });
-      // ✅ Si l'authService retourne un token apres inscription, on connecte directement
+  
       if (response.token) {
         localStorage.setItem('token', response.token);
         login(response.user);
         navigate('/');
       } else {
-        // Sinon on redirige vers login
+       
         navigate('/login');
       }
     } catch (err) {

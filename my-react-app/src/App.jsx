@@ -4,7 +4,7 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import ProtectedRoute from './components/ProtectedRoute';
 
-// Pages publiques
+
 import Home from './pages/Home';
 import Login from './pages/Login';
 import Register from './pages/Register';
@@ -13,9 +13,8 @@ import Cart from './pages/Cart';
 import Shop from './pages/Shop';
 import About from './pages/About.';
 import Contact from './pages/Contact';
-import Search from './pages/Search';
+import Search from './pages/Search'
 
-// Pages Admin
 import Dashboard from './pages/admin/Dashboard';
 import ManageProducts from './pages/admin/ManageProducts';
 import ManageOrders from './pages/admin/ManageOrders';
@@ -31,7 +30,7 @@ function App() {
           <Navbar />
           <main className="main-content">
             <Routes>
-              {/* Routes publiques */}
+            
               <Route path="/"          element={<Home />} />
               <Route path="/products"  element={<Shop />} />
               <Route path="/about"     element={<About />} />
@@ -41,7 +40,7 @@ function App() {
               <Route path="/register"  element={<Register />} />
               <Route path="/product/:id" element={<ProductDetails />} />
 
-              {/* Routes protegees - utilisateur connecte */}
+             
               <Route
                 path="/cart"
                 element={
@@ -51,7 +50,7 @@ function App() {
                 }
               />
 
-              {/* Routes Admin */}
+              
               <Route
                 path="/admin/dashboard"
                 element={
@@ -85,7 +84,7 @@ function App() {
                 }
               />
 
-              {/* 404 */}
+            
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </main>

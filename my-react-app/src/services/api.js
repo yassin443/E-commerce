@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_URL = 'http://localhost:5000'; 
+const API_URL = 'https://e-commerce-hmsb.onrender.com'; 
 
 const API = axios.create({
   baseURL: API_URL,
